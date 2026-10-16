@@ -90,3 +90,7 @@ We can also note some important definitions for keeping in mind for later:
 - **Inode Table**: each block **group descriptor** points to the start of the table. Stores metadata about files and directories, such as their size, permissions, the location of their data blocks and more.
 
 These definitions are not exhaustive, and we will go deeper into the details of each notion and concept later in this wiki. A *filesystem* is a complex system, so let's take it step by step.
+
+---
+
+With this introduction, we know what a *filesystem* is, how it work at a high level. The next step is to understand the **Virtual File System (VFS)**, an important concept in *Linux* to understand for implementing a *filesystem*.
