@@ -20,7 +20,7 @@ In this wiki, we'll see how a *filesystem* works in *Linux* and essentially see 
 
 >Not definitive
 
-- I. [Introduction - What is a *filesystem*?]()
-- II. [The `loop` device]()
+- [I - What is a *filesystem*?](https://github.com/Nimpoo/lk_filesystem/wiki/I-%E2%80%90-What-is-a-filesystem%3F)
+- [II - Virtual File System (VFS)](https://github.com/Nimpoo/lk_filesystem/wiki/II-%E2%80%90-Virtual-File-System-(VFS))
 
 >To be continued…
