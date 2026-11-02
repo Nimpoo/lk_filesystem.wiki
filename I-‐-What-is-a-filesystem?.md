@@ -101,10 +101,11 @@ Official Linux Kernel docs:
 - [Official Linux Kernel documentation - ext4 Data Structures and Algorithms - Index Nodes](https://kernel.org/doc/html/latest/filesystems/ext4/inodes.html)
 - [Official Linux Kernel documentation - ext4 Data Structures and Algorithms - Block and inode Bitmaps](https://origin.kernel.org/doc/html/next/filesystems/ext4/bitmaps.html)
 
-Tutorial and blog post:
+Tutorials and blog post:
 
 - [Baeldung - What Is Superblock, Inode, Dentry and File in Linux?](https://www.baeldung.com/linux/superblock-inode-dentry-file)
 - [Tymofii's blog - building an in-memory filesystem driver from scratch](https://timofey256.github.io/blog/2025/fsys-driver/)
+- [Dev.to - Farhad Rahimi Klie - How to Build Your Own Filesystem From Scratch in C](https://dev.to/farhadrahimiklie/how-to-build-your-own-filesystem-from-scratch-in-c-2b7f)
 
 Generic documentation:
 
