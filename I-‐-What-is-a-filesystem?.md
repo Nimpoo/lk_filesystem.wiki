@@ -95,11 +95,11 @@ These definitions are not exhaustive, and we will go deeper into the details of 
 
 Official Linux Kernel docs:
 
-- [Official Linux Kernel documentation - ext4 Data Structures and Algorithms - Blocks](https://origin.kernel.org/doc/html/next/filesystems/ext4/blocks.html)
-- [Official Linux Kernel documentation - ext4 Data Structures and Algorithms - Block Groups](https://origin.kernel.org/doc/html/next/filesystems/ext4/blockgroup.html)
-- [Official Linux Kernel documentation - ext4 Data Structures and Algorithms - Super blocks](https://origin.kernel.org/doc/html/next/filesystems/ext4/super.html)
-- [Official Linux Kernel documentation - ext4 Data Structures and Algorithms - Index Nodes](https://kernel.org/doc/html/latest/filesystems/ext4/inodes.html)
-- [Official Linux Kernel documentation - ext4 Data Structures and Algorithms - Block and inode Bitmaps](https://origin.kernel.org/doc/html/next/filesystems/ext4/bitmaps.html)
+- [Official Linux Kernel documentation - Blocks](https://origin.kernel.org/doc/html/next/filesystems/ext4/blocks.html)
+- [Official Linux Kernel documentation - Block Groups](https://origin.kernel.org/doc/html/next/filesystems/ext4/blockgroup.html)
+- [Official Linux Kernel documentation - Super blocks](https://origin.kernel.org/doc/html/next/filesystems/ext4/super.html)
+- [Official Linux Kernel documentation - Index Nodes](https://kernel.org/doc/html/latest/filesystems/ext4/inodes.html)
+- [Official Linux Kernel documentation - Block and inode Bitmaps](https://origin.kernel.org/doc/html/next/filesystems/ext4/bitmaps.html)
 
 Tutorials and blog post:
 
