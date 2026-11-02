@@ -91,6 +91,27 @@ We can also note some important definitions for keeping in mind for later:
 
 These definitions are not exhaustive, and we will go deeper into the details of each notion and concept later in this wiki. A *filesystem* is a complex system, so let's take it step by step.
 
+## Sources
+
+Official Linux Kernel docs:
+
+- [Official Linux Kernel documentation - ext4 Data Structures and Algorithms - Blocks](https://origin.kernel.org/doc/html/next/filesystems/ext4/blocks.html)
+- [Official Linux Kernel documentation - ext4 Data Structures and Algorithms - Block Groups](https://origin.kernel.org/doc/html/next/filesystems/ext4/blockgroup.html)
+- [Official Linux Kernel documentation - ext4 Data Structures and Algorithms - Super blocks](https://origin.kernel.org/doc/html/next/filesystems/ext4/super.html)
+- [Official Linux Kernel documentation - ext4 Data Structures and Algorithms - Index Nodes](https://kernel.org/doc/html/latest/filesystems/ext4/inodes.html)
+- [Official Linux Kernel documentation - ext4 Data Structures and Algorithms - Block and inode Bitmaps](https://origin.kernel.org/doc/html/next/filesystems/ext4/bitmaps.html)
+
+Tutorial and blog post:
+
+- [Baeldung - What Is Superblock, Inode, Dentry and File in Linux?](https://www.baeldung.com/linux/superblock-inode-dentry-file)
+- [Tymofii's blog - building an in-memory filesystem driver from scratch](https://timofey256.github.io/blog/2025/fsys-driver/)
+
+Generic documentation:
+
+- [Wikipedia - File system](https://en.wikipedia.org/wiki/File_system)
+- [Wikipedia - Superblock (file system)](https://en.wikipedia.org/wiki/Superblock_(file_system))
+- [Wikipedia - Abstraction layer](https://en.wikipedia.org/wiki/Abstraction_layer)
+
 ---
 
 With this introduction, we know what a *filesystem* is, how it work at a high level. The next step is to understand the **Virtual File System (VFS)**, an important concept in *Linux* to understand for implementing a *filesystem*.
