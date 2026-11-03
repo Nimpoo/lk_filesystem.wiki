@@ -93,7 +93,7 @@ These definitions are not exhaustive, and we will go deeper into the details of 
 
 ## Sources
 
-Official Linux Kernel docs:
+### Official Linux Kernel docs
 
 - [Official Linux Kernel documentation - Blocks](https://origin.kernel.org/doc/html/next/filesystems/ext4/blocks.html)
 - [Official Linux Kernel documentation - Block Groups](https://origin.kernel.org/doc/html/next/filesystems/ext4/blockgroup.html)
@@ -101,13 +101,13 @@ Official Linux Kernel docs:
 - [Official Linux Kernel documentation - Index Nodes](https://kernel.org/doc/html/latest/filesystems/ext4/inodes.html)
 - [Official Linux Kernel documentation - Block and inode Bitmaps](https://origin.kernel.org/doc/html/next/filesystems/ext4/bitmaps.html)
 
-Tutorials and blog post:
+### Tutorials and blog post
 
 - [Baeldung - What Is Superblock, Inode, Dentry and File in Linux?](https://www.baeldung.com/linux/superblock-inode-dentry-file)
 - [Tymofii's blog - building an in-memory filesystem driver from scratch](https://timofey256.github.io/blog/2025/fsys-driver/)
 - [Dev.to - Farhad Rahimi Klie - How to Build Your Own Filesystem From Scratch in C](https://dev.to/farhadrahimiklie/how-to-build-your-own-filesystem-from-scratch-in-c-2b7f)
 
-Generic documentation:
+### Generic documentation
 
 - [Wikipedia - File system](https://en.wikipedia.org/wiki/File_system)
 - [Wikipedia - Superblock (file system)](https://en.wikipedia.org/wiki/Superblock_(file_system))
