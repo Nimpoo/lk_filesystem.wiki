@@ -1,1 +1,215 @@
-A new abstraction layer to understand.
+# A new important abstraction layer to understand about the Linux Kernel
+
+“*The *Virtual File System* (also known as the Virtual Filesystem Switch) is the software layer in the kernel that provides the filesystem interface to userspace programs. It also provides an **abstraction** within the kernel which allows different filesystem implementations to coexist.*”
+
+— [Official Linux Kernel documentation - Overview of the Linux Virtual File System](https://www.kernel.org/doc/html/latest/filesystems/vfs.html#introduction:~:text=The%20Virtual,coexist)
+
+In other words, the VFS is a kernel component that handles all system calls related to ***files*** and ***filesystem***. I see it as an internal API of the kernel, that allows multiple *filesystem* to coesxist and used into the same syscall interface. VFS takes care about caching, buffer management, pathname resolution, etc… We will see more in-depth how it works and how to use it in this chapter. We will see each concept of the VFS.
+
+And before everything, we can ask a legit question: how can we implement a *filesystem* using the VFS? The answer is simple, we need to implement a *filesystem* **driver** that will be used by the VFS. The VFS will use our *filesystem* **driver** to handle all the system calls related to files and directories.
+
+> For some documentation about *drivers* in Linux: [github/Nimpoo/little-penguin-1 - Wiki - Misc Character Device Driver](https://github.com/Nimpoo/little-penguin-1/wiki/Assignment-05)
+
+![High-level overview of how VFS works](/assets/VFS_overview.png)
+
+> Image from [Tymofii's blog post about building an in-memory filesystem driver from scratch](https://timofey256.github.io/blog/2025/fsys-driver/)
+
+## Superblock
+
+“*A superblock object represents a mounted filesystem.*”
+
+— [Official Linux Kernel documentation - Overview of the Linux Virtual File System - The Superblock Object](https://www.kernel.org/doc/html/latest/filesystems/vfs.html#the-superblock-object:~:text=A%20superblock%20object%20represents%20a%20mounted%20filesystem)
+<details>
+  <summary>`struct super_operations`:</summary>
+
+```c
+struct super_operations {
+        struct inode *(*alloc_inode)(struct super_block *sb);
+        void (*destroy_inode)(struct inode *);
+        void (*free_inode)(struct inode *);
+
+        void (*dirty_inode) (struct inode *, int flags);
+        int (*write_inode) (struct inode *, struct writeback_control *wbc);
+        int (*drop_inode) (struct inode *);
+        void (*evict_inode) (struct inode *);
+        void (*put_super) (struct super_block *);
+        int (*sync_fs)(struct super_block *sb, int wait);
+        int (*freeze_super) (struct super_block *sb,
+                                enum freeze_holder who);
+        int (*freeze_fs) (struct super_block *);
+        int (*thaw_super) (struct super_block *sb,
+                                enum freeze_wholder who);
+        int (*unfreeze_fs) (struct super_block *);
+        int (*statfs) (struct dentry *, struct kstatfs *);
+        void (*umount_begin) (struct super_block *);
+
+        int (*show_options)(struct seq_file *, struct dentry *);
+        int (*show_devname)(struct seq_file *, struct dentry *);
+        int (*show_path)(struct seq_file *, struct dentry *);
+        int (*show_stats)(struct seq_file *, struct dentry *);
+
+        ssize_t (*quota_read)(struct super_block *, int, char *, size_t, loff_t);
+        ssize_t (*quota_write)(struct super_block *, int, const char *, size_t, loff_t);
+        struct dquot **(*get_dquots)(struct inode *);
+
+        long (*nr_cached_objects)(struct super_block *,
+                                struct shrink_control *);
+        long (*free_cached_objects)(struct super_block *,
+                                struct shrink_control *);
+};
+```
+
+</details>
+
+---
+
+The superblock can represent the *filesystem* instance. The superblock contains **informations about the *filesystem* instance**, such as the block size, group size, the root inode or the filesystem file, it stores the overall filesystem layout in the disk.
+
+> We will see about these later in the doc :thumbsup:
+
+The superblock is present both on storage inside the *filesystem* (which means that the superblock is stored on disk) and in memory (which means that the superblock is loaded into memory when the *filesystem* is mounted).
+
+More exactly, the superblock starts at an offset of 1024 bytes from the beginning of the disk, and spans 1024 bytes in size. It's even possible to extract the superblock of a disk using the `dd` command, for example:
+
+```bash
+dd if=/dev/sda3 of=superblock.dat bs=1024 count=1 skip=1 status=progress
+```
+
+- `dd` (for **D**ata **D**efinition) is a command-line utility for Unix and Unix-like operating systems whose primary purpose is to convert and copy files. It's kindly the same as `cp` command, but it has more options and is more powerful, this command is mostly used for low-level operations, such as creating disk images, copying raw data from one device to another, and creating backups of entire disks or partitions. (A legend says that `dd` stands for **D**isk **D**estroyer, if you don't really know what you are doing with it on a disk, you can destroy it easily with this command)
+- `if=/dev/sda3` is the input file, which is the third partition of the first hard disk (sda) in the system. This is the source from which data will be read.
+- `of=superblock.dat` is the output file, which is the file where the extracted superblock will be saved. In this case, the superblock will be saved to a file named `superblock.dat`.
+- `bs=1024` sets the block size to 1024 bytes (1 kilobyte). This means that `dd` will read and write data in chunks of 1024 bytes at a time.
+- `count=1` specifies that only **one block** of data (1024 bytes) should be copied. This is because the superblock is typically 1024 bytes in size, so we only need to read **one block** to extract it.
+- `skip=1` tells `dd` to skip the first block (1024 bytes) of the input file before starting to copy data. This is because the superblock is located at an offset of 1024 bytes from the beginning of the disk, so we need to skip the first block to reach it.
+- `status=progress` is an option that tells `dd` to display progress information while it is running. Only esthetic.
+
+And if we try to read the superblock:
+
+```bash
+$ cat superblock.dat
+�"���"3��� ���j���j���S��,}h
+                            <�k�ݘx�F��U�PO/�r�.:�B�����/1�@
+                                                           �,}h
+�@�  �/�L�ڄ��
+$ 
+```
+
+Yeah no, not a good idea. We should use `hexdump`, a command-line utility that displays the contents of a file in hexadecimal format, which is more suitable for viewing binary data like the superblock.
+
+```bash
+$ hexdump -C superblock.dat
+00000000  00 80 22 00 00 00 8a 00  93 19 06 00 8d 11 22 00  |.."...........".|
+00000010  33 f1 17 00 00 00 00 00  02 00 00 00 02 00 00 00  |3...............|
+00000020  00 80 00 00 00 80 00 00  00 20 00 00 a2 c2 e8 6a  |......... .....j|
+00000030  d3 c2 e8 6a ee 00 ff ff  53 ef 01 00 01 00 00 00  |...j....S.......|
+00000040  80 2c 7d 68 00 00 00 00  00 00 00 00 01 00 00 00  |.,}h............|
+00000050  00 00 00 00 0b 00 00 00  00 01 00 00 3c 00 00 00  |............<...|
+00000060  c6 02 00 00 6b 04 00 00  8e dd 98 78 13 ee 46 97  |....k......x..F.|
+00000070  8a 55 92 50 1d ef 08 4f  00 00 00 00 00 00 00 00  |.U.P...O........|
+00000080  00 00 00 00 00 00 00 00  2f 00 00 00 00 00 00 00  |......../.......|
+00000090  00 00 00 00 00 00 00 00  00 00 00 00 00 00 00 00  |................|
+*
+000000c0  00 00 00 00 00 00 00 00  00 00 00 00 00 00 fd 03  |................|
+000000d0  00 00 00 00 00 00 00 00  00 00 00 00 00 00 00 00  |................|
+000000e0  08 00 00 00 00 00 00 00  00 00 00 00 f0 72 b4 2e  |.............r..|
+000000f0  3a a4 42 ed b1 8c b3 a5  2f 31 e5 bd 01 01 40 00  |:.B...../1....@.|
+00000100  0c 00 00 00 00 00 00 00  80 2c 7d 68 0a f3 01 00  |.........,}h....|
+00000110  04 00 00 00 00 00 00 00  00 00 00 00 00 40 00 00  |.............@..|
+00000120  03 84 18 00 00 00 00 00  00 00 00 00 00 00 00 00  |................|
+00000130  00 00 00 00 00 00 00 00  00 00 00 00 00 00 00 00  |................|
+00000140  00 00 00 00 00 00 00 00  00 00 00 00 00 00 00 04  |................|
+00000150  00 00 00 00 00 00 00 00  00 00 00 00 20 00 20 00  |............ . .|
+00000160  01 00 00 00 00 00 00 00  00 00 00 00 00 00 00 00  |................|
+00000170  00 00 00 00 04 01 00 00  c9 2f bc 04 00 00 00 00  |........./......|
+00000180  00 00 00 00 00 00 00 00  00 00 00 00 00 00 00 00  |................|
+*
+00000240  00 00 00 00 00 00 00 00  4c 9a 02 00 00 00 00 00  |........L.......|
+00000250  00 00 00 00 00 00 00 00  00 00 00 00 00 00 00 00  |................|
+*
+000003f0  00 00 00 00 00 00 00 00  00 00 00 00 da 84 d6 df  |................|
+00000400
+$ 
+```
+
+It's a little more readable now, but still not very useful. We have to understand the structure of a superblock to make sense of it, and see what information we can extract from it.
+
+So if we go read the official Linux Kernel doc, we have a page dedicated to the superblock, showing the table of the superblock structure:
+
+- offset
+- size
+- name
+- description
+
+Here's the link: [Official Linux Kernel documentation - Superblock](https://docs.kernel.org/next/filesystems/ext4/super.html).
+
+Let's take a look at just some of interesting fields of the superblock:
+
+| Offset | Size | Name               | Represent        | Description                                |
+|--------|------|--------------------|-------------     |--------------------------------------------|
+| 0x4    | 32   | s_blocks_count_lo  | Block count      | Total block count.                         |
+| 0x18   | 32   | s_log_block_size   | Block size       | Block size is 2 ^ (10 + s_log_block_size). |
+| 0x20   | 32   | s_blocks_per_group | Blocks per group | Blocks per group.                          |
+| 0x28   | 32   | s_inodes_per_group | Inodes per group | Inodes per group.                          |
+| 0x58   | 16   | s_inode_size       | Inode size       | Size of inode structure, in bytes.         |
+
+We know now, which information is located at which offset in the superblock. Let's try to extract some of these information with `hexdump`, and try to understand what they mean. We can run this `hexdump` command for dumping the `s_log_block_size` field from the superblock:
+
+```bash
+hexdump -e '"s_log_block_size: " /4 "%d\n"' -s 0x18 -n 4 superblock.dat
+```
+
+- `-e` option is used to specify a format string for the output. In this case, the format string is `"s_log_block_size: " /4 "%d\n"`, which means that we want to print the string `"s_log_block_size: "` followed by a 4-byte integer in decimal format (`%d`), and then a newline character (`\n`).
+- `-s 0x18` option is used to **specify the starting offset** for the hexdump. In this case, we want to start reading the file at offset `0x18`, which is where the `s_log_block_size` field is located in the superblock.
+- `-n 4` option is used to **specify the number of bytes** to read from the file. In this case, we want to read 4 bytes, which is the size of the `s_log_block_size` field (8 bytes * 4 bits = 32 bits = 4 bytes).
+- `superblock.dat` is the name of the file that we want to read.
+
+```bash
+$ hexdump -e '"s_log_block_size: " /4 "%d\n"' -s 0x18 -n 4 superblock.dat
+s_log_block_size: 2
+$ 
+```
+
+The output shows that the value of `s_log_block_size` is 2, and this is a *log2* value. We have to `2 ^ (10 + s_log_block_size)` it (according the kernel documention).
+
+```bash
+$ bc <<< "2 ^ (10 + 2)"
+4096
+$ 
+```
+
+The block size is 4096 bytes, which is the default block size for most filesystems in Linux, and this is how we can read the superblock and extract information from it.
+
+---
+
+To conclude, the superblock is a very important strucure, it contains a lot of metadata about the filesystem, these infos are used by VFS to manage the filesystem,
+
+## Directory Entry (dentry)
+
+
+
+## Sources
+
+### Official Linux Kernel docs
+
+Virtual File System (VFS):
+
+- Summary that covers **ALL** about *filesystem* in Linux: [Official Linux Kernel documentation - Filesystems in the Linux kernel](https://www.kernel.org/doc/html/latest/filesystems/)
+- [Official Linux Kernel documentation - Filesystems in the Linux kernel - Overview of the Linux Virtual File System](https://www.kernel.org/doc/html/latest/filesystems/vfs.html)
+
+The Superblock:
+
+- [Official Linux Kernel documentation - Superblock](https://docs.kernel.org/next/filesystems/ext4/super.html)
+- [Official Linux Kernel documentation - Overview of the Linux Virtual File System - #The Superblock Object](https://www.kernel.org/doc/html/latest/filesystems/vfs.html#the-superblock-object)
+
+### Blog's post
+
+- [Baeldung - What Is Superblock, Inode, Dentry and File in Linux?](https://www.baeldung.com/linux/superblock-inode-dentry-file)
+
+### Utilities
+
+- [Baeldung - Creating a Hex Dump of a File](https://www.baeldung.com/linux/create-hex-dump#using-hexdump)
+
+### Commands
+
+- [`dd`](https://www.man7.org/linux/man-pages/man1/dd.1.html)
+- [`hexdump`](https://man7.org/linux/man-pages/man1/hexdump.1.html)
