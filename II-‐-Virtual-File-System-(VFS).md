@@ -20,7 +20,7 @@ And before everything, we can ask a legit question: how can we implement a *file
 
 — [Official Linux Kernel documentation - Overview of the Linux Virtual File System - The Superblock Object](https://www.kernel.org/doc/html/latest/filesystems/vfs.html#the-superblock-object:~:text=A%20superblock%20object%20represents%20a%20mounted%20filesystem)
 <details>
-  <summary>`struct super_operations`:</summary>
+  <summary><code>struct super_operations</code>:</summary>
 
 ```c
 struct super_operations {
@@ -65,7 +65,7 @@ struct super_operations {
 
 The superblock can represent the *filesystem* instance. The superblock contains **informations about the *filesystem* instance**, such as the block size, group size, the root inode or the filesystem file, it stores the overall filesystem layout in the disk.
 
-> We will see about these later in the doc :thumbsup:
+> We will see about these later :thumbsup:
 
 The superblock is present both on storage inside the *filesystem* (which means that the superblock is stored on disk) and in memory (which means that the superblock is loaded into memory when the *filesystem* is mounted).
 
@@ -184,6 +184,51 @@ The block size is 4096 bytes, which is the default block size for most filesyste
 To conclude, the superblock is a very important strucure, it contains a lot of metadata about the filesystem, these infos are used by VFS to manage the filesystem,
 
 ## Directory Entry (dentry)
+
+“**”
+
+— []()
+<details>
+  <summary>``:</summary>
+
+```c
+
+```
+
+</details>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 
 
