@@ -181,21 +181,136 @@ The block size is 4096 bytes, which is the default block size for most filesyste
 
 ---
 
-To conclude, the superblock is a very important strucure, it contains a lot of metadata about the filesystem, these infos are used by VFS to manage the filesystem,
+To conclude, the superblock is a very important strucure, it contains a lot of metadata about the filesystem, these infos are used by VFS to manage the filesystem.
 
-## Directory Entry (dentry)
+## Inode (index node)
 
-“**”
+“*An inode object represents an object within the filesystem.*”
 
-— []()
+— [Official Linux Kernel documentation - Overview of the Linux Virtual File System - The Inode Object](https://www.kernel.org/doc/html/latest/filesystems/vfs.html#id1:~:text=An%20inode%20object%20represents%20an%20object%20within%20the%20filesystem)
 <details>
-  <summary>``:</summary>
+  <summary><code>struct inode_operations</code>:</summary>
 
 ```c
-
+struct inode_operations {
+        int (*create) (const struct mnt_idmap *, struct inode *,struct dentry *, umode_t);
+        struct dentry * (*lookup) (struct inode *,struct dentry *, unsigned int);
+        int (*link) (struct dentry *,struct inode *,struct dentry *);
+        int (*unlink) (struct inode *,struct dentry *);
+        int (*symlink) (const struct mnt_idmap *, struct inode *,struct dentry *,const char *);
+        struct dentry *(*mkdir) (const struct mnt_idmap *, struct inode *,struct dentry *,umode_t);
+        int (*rmdir) (struct inode *,struct dentry *);
+        int (*mknod) (const struct mnt_idmap *, struct inode *,struct dentry *,umode_t,dev_t);
+        int (*rename) (const struct mnt_idmap *, struct inode *, struct dentry *,
+                       struct inode *, struct dentry *, unsigned int);
+        int (*readlink) (struct dentry *, char __user *,int);
+        const char *(*get_link) (struct dentry *, struct inode *,
+                                 struct delayed_call *);
+        int (*permission) (const struct mnt_idmap *, struct inode *, int);
+        struct posix_acl * (*get_inode_acl)(struct inode *, int, bool);
+        int (*setattr) (const struct mnt_idmap *, struct dentry *, struct iattr *);
+        int (*getattr) (const struct mnt_idmap *, const struct path *, struct kstat *, u32, unsigned int);
+        ssize_t (*listxattr) (struct dentry *, char *, size_t);
+        void (*update_time)(struct inode *inode, enum fs_update_time type,
+                            int flags);
+        void (*sync_lazytime)(struct inode *inode);
+        int (*atomic_open)(struct inode *, struct dentry *, struct file *,
+                           unsigned open_flag, umode_t create_mode);
+        int (*tmpfile) (const struct mnt_idmap *, struct inode *, struct file *, umode_t);
+        struct posix_acl * (*get_acl)(const struct mnt_idmap *, struct dentry *, int);
+        int (*set_acl)(const struct mnt_idmap *, struct dentry *, struct posix_acl *, int);
+        int (*fileattr_set)(const struct mnt_idmap *idmap,
+                            struct dentry *dentry, struct file_kattr *fa);
+        int (*fileattr_get)(struct dentry *dentry, struct file_kattr *fa);
+        struct offset_ctx *(*get_offset_ctx)(struct inode *inode);
+};
 ```
 
+[`linux/include/linux/fs.h:L2000-L2043`](https://github.com/torvalds/linux/blob/05441d697f7f9a927264f4058cbbc6a03dfcac9d/include/linux/fs.h#L2000-L2043)
+
 </details>
+
+---
+
+An inode is a data structure that represents a file or directory in a *filesystem*. It contains metadata about the file or directory, such as its size, permissions, ownership, timestamps, and pointers to the data blocks that store the actual content of the file or directory. Inodes are used by the *filesystem* to manage files and directories, and they are essential for the operation of the *filesystem*. **Each file or directory in a *filesystem* has a unique inode number**, which is used to identify it within the *filesystem*. The inode number is used by the *filesystem* to locate the inode structure on disk, and to access the metadata and data blocks associated with the file or directory.
+
+Something important to notice: **IT DOES NOT CONTAIN THE FILE NAME**. The file name is stored in the directory entry (dentry) structure, which maps file names to inode numbers. This separation allows for multiple file names (hard links) to point to the same inode, enabling features like hard links and symbolic links. The inode contains all the information about the file or directory, while the dentry provides the mapping between file names and inode numbers.
+
+Something interesting we can do, is to use the `stat` command to display information about a file or directory, including its inode number.
+
+```bash
+$ stat random.txt             
+  File: random.txt
+  Size: 1024        Blocks: 8          IO Block: 4096   regular file
+Device: 8,3 Inode: 42          Links: 1
+Access: (0644/-rw-r--r--)  Uid: (    0/    root)   Gid: (    0/    root)
+Access: 2026-11-02 18:03:19.795975146 +0000
+Modify: 2026-11-02 18:03:13.945969853 +0000
+Change: 2026-11-05 14:45:49.219645445 +0000
+ Birth: 2026-11-02 18:03:13.945969853 +0000
+$ 
+```
+
+We can see its size, the blocks it occupies, the inode number, the number of links, the permissions, the owner and group, and the timestamps. The inode number is 42 in this case.
+
+At this point, we can say that we have seen only **metadata**, it's something completly hidden from the user, and what is visible are the **filesystem objects**.
+
+Something important to keep in mind: **any object associated to an inode is called a *file***, it's a *rule* (don't know if it's the right term) in native linux filesystems.
+
+Here's the list of all the different types of *files*:
+
+- Regular
+- Directory
+- Block special
+- Character special
+- Named pipe (FIFO)
+- Symbolic link
+- Socket
+
+> More info in its man page: [inode(7)](https://man7.org/linux/man-pages/man7/inode.7.html)
+
+---
+
+An *inode* is a data structure that represents a file or directory in a *filesystem*. It contains metadata about the file or directory, such as its size, permissions, ownership, timestamps, and pointers to the data blocks that store the actual content of the file or directory. Inodes are used by the *filesystem* to manage files and directories, and they are essential for the operation of the *filesystem*. **Each file or directory in a *filesystem* has a unique inode number**, which is used to identify it within the *filesystem*. The inode number is used by the *filesystem* to locate the inode structure on disk, and to access the metadata and data blocks associated with the file or directory. And don't forget: **IT DOES NOT CONTAIN THE FILE NAME**. The file name is stored in the directory entry (dentry) structure, which maps file names to inode numbers. This separation allows for multiple file names (hard links) to point to the same inode, enabling features like hard links and symbolic links. The inode contains all the information about the file or directory, while the dentry provides the mapping between file names and inode numbers.
+
+*What is a dentry?*
+
+That's the next topic. :thumbsup:
+
+## Directory Entry Cache (dcache)
+
+“*This describes how a filesystem can overload the standard dentry operations. Dentries and the dcache are the domain of the VFS and the individual filesystem implementations. Device drivers have no business here. These methods may be set to NULL, as they are either optional or the VFS uses a default.*”
+
+— [Official Linux Kernel documentation - Overview of the Linux Virtual File System - Directory Entry Cache (dcache)](https://www.kernel.org/doc/html/latest/filesystems/vfs.html#id1:~:text=This%20describes%20how%20a,default%2E)
+<details>
+  <summary><code>struct dentry_operations</code>:</summary>
+
+```c
+struct dentry_operations {
+        int (*d_revalidate)(struct inode *, const struct qstr *,
+                            struct dentry *, unsigned int);
+        int (*d_weak_revalidate)(struct dentry *, unsigned int);
+        int (*d_hash)(const struct dentry *, struct qstr *);
+        int (*d_compare)(const struct dentry *,
+                         unsigned int, const char *, const struct qstr *);
+        int (*d_delete)(const struct dentry *);
+        int (*d_init)(struct dentry *);
+        void (*d_release)(struct dentry *);
+        void (*d_iput)(struct dentry *, struct inode *);
+        char *(*d_dname)(struct dentry *, char *, int);
+        struct vfsmount *(*d_automount)(struct path *);
+        int (*d_manage)(const struct path *, bool);
+        struct dentry *(*d_real)(struct dentry *, enum d_real_type type);
+        bool (*d_unalias_trylock)(const struct dentry *);
+        void (*d_unalias_unlock)(const struct dentry *);
+};
+```
+
+[`linux/include/linux/dcache.h:L162-L180`](https://github.com/torvalds/linux/blob/05441d697f7f9a927264f4058cbbc6a03dfcac9d/include/linux/dcache.h#L162-L180)
+
+</details>
+
+---
 
 
 
@@ -246,15 +361,25 @@ The Superblock:
 - [Official Linux Kernel documentation - Superblock](https://docs.kernel.org/next/filesystems/ext4/super.html)
 - [Official Linux Kernel documentation - Overview of the Linux Virtual File System - #The Superblock Object](https://www.kernel.org/doc/html/latest/filesystems/vfs.html#the-superblock-object)
 
-### Blog's post
+Index nodes (inodes):
 
+- [Official Linux Kernel documentation - Index Nodes](https://www.kernel.org/doc/html/latest/filesystems/ext4/inodes.html)
+- [Official Linux Kernel documentation - Overview of the Linux Virtual File System - #The Inode Object](https://www.kernel.org/doc/html/latest/filesystems/vfs.html#id1)
+- [inode(7) — Linux manual page](https://man7.org/linux/man-pages/man7/inode.7.html)
+
+### Blog's posts and tutorials
+
+- [Tymofii's blog - building an in-memory filesystem driver from scratch](https://timofey256.github.io/blog/2025/fsys-driver/)
 - [Baeldung - What Is Superblock, Inode, Dentry and File in Linux?](https://www.baeldung.com/linux/superblock-inode-dentry-file)
+- [Baeldung - Linux Inodes](https://www.baeldung.com/linux/inodes)
 
 ### Utilities
 
 - [Baeldung - Creating a Hex Dump of a File](https://www.baeldung.com/linux/create-hex-dump#using-hexdump)
+- [Baeldung - Understanding Stale File Handles in Linux](https://www.baeldung.com/linux/stale-file-handles)
 
 ### Commands
 
 - [`dd`](https://www.man7.org/linux/man-pages/man1/dd.1.html)
 - [`hexdump`](https://man7.org/linux/man-pages/man1/hexdump.1.html)
+- [`stat`](https://www.man7.org/linux/man-pages/man2/stat.2.html)
