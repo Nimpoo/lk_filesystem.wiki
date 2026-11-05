@@ -16,6 +16,10 @@ In this wiki, we'll see how a *filesystem* works in *Linux* and essentially see 
 - Personnally, I use my own [*Linux From Scratch*](https://www.linuxfromscratch.org/lfs/view/systemd/) distribution as a development environment, if you're curious, check my [`ft_linux`](https://github.com/Nimpoo/ft_linux) repository, which is a project that I made to build a [*Linux From Scratch*](https://www.linuxfromscratch.org/lfs/view/systemd/) with a guide (at the wiki section) to build it.
 - I use [*QEMU*](https://www.qemu.org/) for emulate my *LFS* into a virtual machine.
 
+## About the *Sources* section
+
+TODO: *Had to explain how to read the sources, sometimes the doc forward to the `ext4` usage, and it can be useful but confusing because we have to not see how `ext4` works, I have to clarified that*
+
 ## Summary
 
 >Not definitive
