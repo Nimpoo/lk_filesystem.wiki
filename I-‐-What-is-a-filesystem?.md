@@ -88,6 +88,8 @@ We can also note some important definitions for keeping in mind for later:
 - **Data Block Bitmap**: tracks the usage of data blocks in a block group.
 - **Inode Bitmap**: records which entries in the **inode table** are free or used.
 - **Inode Table**: each block **group descriptor** points to the start of the table. Stores metadata about files and directories, such as their size, permissions, the location of their data blocks and more.
+- **Hard link**: a reference to a file's inode, allowing multiple directory entries to point to the same file.
+- **Soft link (symbolic link)**: a special type of file that points to another file or directory by its path, rather than its inode.
 
 These definitions are not exhaustive, and we will go deeper into the details of each notion and concept later in this wiki. A *filesystem* is a complex system, so let's take it step by step.
 
