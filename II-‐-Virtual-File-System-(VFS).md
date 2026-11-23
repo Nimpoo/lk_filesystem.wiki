@@ -10,7 +10,7 @@ And before everything, we can ask a legit question: how can we implement a *file
 
 > For some documentation about *drivers* in Linux: [github/Nimpoo/little-penguin-1 - Wiki - Misc Character Device Driver](https://github.com/Nimpoo/little-penguin-1/wiki/Assignment-05)
 
-![High-level overview of how VFS works](/assets/VFS_overview.png)
+![High-level overview of how VFS works](assets/VFS_overview.png)
 
 > Image from [Tymofii's blog post about building an in-memory filesystem driver from scratch](https://timofey256.github.io/blog/2025/fsys-driver/)
 
@@ -18,7 +18,7 @@ And before everything, we can ask a legit question: how can we implement a *file
 
 “*A superblock object represents a mounted filesystem.*”
 
-— [Official Linux Kernel documentation - Overview of the Linux Virtual File System - The Superblock Object](https://www.kernel.org/doc/html/latest/filesystems/vfs.html#the-superblock-object:~:text=A%20superblock%20object%20represents%20a%20mounted%20filesystem)
+— [Official Linux Kernel documentation - Overview of the Linux Virtual File System - #The Superblock Object](https://www.kernel.org/doc/html/latest/filesystems/vfs.html#the-superblock-object:~:text=A%20superblock%20object%20represents%20a%20mounted%20filesystem)
 <details>
   <summary><code>struct super_operations</code>:</summary>
 
@@ -187,7 +187,7 @@ To conclude, the superblock is a very important strucure, it contains a lot of m
 
 “*An inode object represents an object within the filesystem.*”
 
-— [Official Linux Kernel documentation - Overview of the Linux Virtual File System - The Inode Object](https://www.kernel.org/doc/html/latest/filesystems/vfs.html#id1:~:text=An%20inode%20object%20represents%20an%20object%20within%20the%20filesystem)
+— [Official Linux Kernel documentation - Overview of the Linux Virtual File System - #The Inode Object](https://www.kernel.org/doc/html/latest/filesystems/vfs.html#id1:~:text=An%20inode%20object%20represents%20an%20object%20within%20the%20filesystem)
 <details>
   <summary><code>struct inode_operations</code>:</summary>
 
@@ -257,6 +257,9 @@ At this point, we can say that we have seen only **metadata**, it's something co
 
 Something important to keep in mind: **any object associated to an inode is called a *file***, it's a *rule* (don't know if it's the right term) in native linux filesystems.
 
+Some words about the *hard link*.
+A hard link is a directory entry that associates a file name with an inode. When you create a hard link to a file, you are creating an additional directory entry that points to the same inode as the original file. This means that both the original file and the hard link share the same inode number and refer to the same data on disk. If you modify the contents of the file through either the original file or the hard link, the changes will be reflected in both, since they point to the same underlying data. And a hard link cannot be created for directories. **Remember: a hard link point to the inode of a file, not to the file name**.
+
 Here's the list of all the different types of *files*:
 
 - Regular
@@ -275,13 +278,19 @@ An *inode* is a data structure that represents a file or directory in a *filesys
 
 *What is a dentry?*
 
-That's the next topic. :thumbsup:
+A dentry (directory entry) is a data structure that represents a single entry in a directory. It contains information about the file or directory that the entry refers to, such as its name, inode number, and other metadata. Dentries are used by the *filesystem* to manage the mapping between file names and inode numbers, and they are essential for the operation of the *filesystem*. Each dentry corresponds to a single file or directory in the *filesystem*, and it is used by the *filesystem* to locate the corresponding inode structure on disk. Dentries are typically stored in memory, and they are used by the *filesystem* to speed up file lookups and other operations.
+
+[`github/linux/include/linux/dcache.h:struct dentry {}`](https://github.com/torvalds/linux/blob/b6a9fa34ce4187cb69d3c588a4bbffc31ce5db8f/include/linux/dcache.h#L93-L143)
+
+![Directory entry (dentry) overview](assets/dentry_overview.png)
+
+> Image from [Tymofii's blog post about building an in-memory filesystem driver from scratch](https://timofey256.github.io/blog/2025/fsys-driver/)
 
 ## Directory Entry Cache (dcache)
 
 “*This describes how a filesystem can overload the standard dentry operations. Dentries and the dcache are the domain of the VFS and the individual filesystem implementations. Device drivers have no business here. These methods may be set to NULL, as they are either optional or the VFS uses a default.*”
 
-— [Official Linux Kernel documentation - Overview of the Linux Virtual File System - Directory Entry Cache (dcache)](https://www.kernel.org/doc/html/latest/filesystems/vfs.html#id1:~:text=This%20describes%20how%20a,default%2E)
+— [Official Linux Kernel documentation - Overview of the Linux Virtual File System - #Directory Entry Cache (dcache)](https://www.kernel.org/doc/html/latest/filesystems/vfs.html#id1:~:text=This%20describes%20how%20a,default%2E)
 <details>
   <summary><code>struct dentry_operations</code>:</summary>
 
@@ -312,6 +321,71 @@ struct dentry_operations {
 
 ---
 
+The dentry cache (dcache) is a cache of directory entries (dentries) that is used by the VFS to speed up file system operations. When a file or directory is accessed, the VFS looks up the corresponding dentry in the dcache. If the dentry is found in the cache, the VFS can quickly retrieve the inode and other metadata associated with the file or directory, without having to access the underlying file system on disk. If the dentry is not found in the cache, the VFS will perform a lookup in the underlying file system, and if successful, it will create a new dentry and add it to the dcache for future use.
+
+> At this stage of my research, I think this part is no need to be longer, we should not touch the dcache when we implement our own filesystem driver. REMINDER: change this not depending of how the necessary knowledge is for this chapter.
+
+## The File Object
+
+“*A file object represents a file opened by a process. This is also known as an “open file description” in POSIX parlance.*”
+
+— [Official Linux Kernel documentation - Overview of the Linux Virtual File System - #The File Object](https://www.kernel.org/doc/html/latest/filesystems/vfs.html#id2:~:text=A%20file%20object%20represents%20a%20file%20opened%20by%20a%20process%2E%20This%20is%20also%20known%20as%20an%20%E2%80%9Copen%20file%20description%E2%80%9D%20in%20POSIX%20parlance)
+<details>
+  <summary><code>struct file_operations</code>:</summary>
+
+```c
+struct file_operations {
+        struct module *owner;
+        fop_flags_t fop_flags;
+        loff_t (*llseek) (struct file *, loff_t, int);
+        ssize_t (*read) (struct file *, char __user *, size_t, loff_t *);
+        ssize_t (*write) (struct file *, const char __user *, size_t, loff_t *);
+        ssize_t (*read_iter) (struct kiocb *, struct iov_iter *);
+        ssize_t (*write_iter) (struct kiocb *, struct iov_iter *);
+        int (*iopoll)(struct kiocb *kiocb, struct io_comp_batch *,
+                        unsigned int flags);
+        int (*iterate_shared) (struct file *, struct dir_context *);
+        __poll_t (*poll) (struct file *, struct poll_table_struct *);
+        long (*unlocked_ioctl) (struct file *, unsigned int, unsigned long);
+        long (*compat_ioctl) (struct file *, unsigned int, unsigned long);
+        int (*mmap) (struct file *, struct vm_area_struct *);
+        int (*open) (struct inode *, struct file *);
+        int (*flush) (struct file *, fl_owner_t id);
+        int (*release) (struct inode *, struct file *);
+        int (*fsync) (struct file *, loff_t, loff_t, int datasync);
+        int (*fasync) (int, struct file *, int);
+        int (*lock) (struct file *, int, struct file_lock *);
+        unsigned long (*get_unmapped_area)(struct file *, unsigned long, unsigned long, unsigned long, unsigned long);
+        int (*check_flags)(int);
+        int (*flock) (struct file *, int, struct file_lock *);
+        ssize_t (*splice_write)(struct pipe_inode_info *, struct file *, loff_t *, size_t, unsigned int);
+        ssize_t (*splice_read)(struct file *, loff_t *, struct pipe_inode_info *, size_t, unsigned int);
+        void (*splice_eof)(struct file *file);
+        int (*setlease)(struct file *, int, struct file_lease **, void **);
+        long (*fallocate)(struct file *file, int mode, loff_t offset,
+                          loff_t len);
+        void (*show_fdinfo)(struct seq_file *m, struct file *f);
+#ifndef CONFIG_MMU
+        unsigned (*mmap_capabilities)(struct file *);
+#endif
+        ssize_t (*copy_file_range)(struct file *, loff_t, struct file *,
+                        loff_t, size_t, unsigned int);
+        loff_t (*remap_file_range)(struct file *file_in, loff_t pos_in,
+                                   struct file *file_out, loff_t pos_out,
+                                   loff_t len, unsigned int remap_flags);
+        int (*fadvise)(struct file *, loff_t, loff_t, int);
+        int (*uring_cmd)(struct io_uring_cmd *ioucmd, unsigned int issue_flags);
+        int (*uring_cmd_iopoll)(struct io_uring_cmd *, struct io_comp_batch *,
+                                unsigned int poll_flags);
+        int (*mmap_prepare)(struct vm_area_desc *);
+};
+```
+
+[`github/linux/include/linux/fs.h:struct file_operations {}`](https://github.com/torvalds/linux/blob/b6a9fa34ce4187cb69d3c588a4bbffc31ce5db8f/include/linux/fs.h#L1923-L1968)
+
+</details>
+
+---
 
 
 
@@ -367,11 +441,16 @@ Index nodes (inodes):
 - [Official Linux Kernel documentation - Overview of the Linux Virtual File System - #The Inode Object](https://www.kernel.org/doc/html/latest/filesystems/vfs.html#id1)
 - [inode(7) — Linux manual page](https://man7.org/linux/man-pages/man7/inode.7.html)
 
+Directory entries cache (dcache):
+
+- [Official Linux Kernel documentation - Overview of the Linux Virtual File System - #Directory Entry Cache (dcache)](https://www.kernel.org/doc/html/latest/filesystems/vfs.html#id3)
+
 ### Blog's posts and tutorials
 
 - [Tymofii's blog - building an in-memory filesystem driver from scratch](https://timofey256.github.io/blog/2025/fsys-driver/)
 - [Baeldung - What Is Superblock, Inode, Dentry and File in Linux?](https://www.baeldung.com/linux/superblock-inode-dentry-file)
 - [Baeldung - Linux Inodes](https://www.baeldung.com/linux/inodes)
+- [Linux Handbook - Everything Important You Need to Know About Hard Link in Linux](https://linuxhandbook.com/hard-link/)
 
 ### Utilities
 
